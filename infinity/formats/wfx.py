@@ -17,58 +17,42 @@
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 
+from __future__ import absolute_import
 from infinity import core
 from infinity.format import Format, register_format
 
-class WFX_Format (Format):
+
+class WFX_Format(Format):
     header_desc = (
-            { 'key': 'signature',
-              'type': 'STR4',
-              'off': 0x0000,
-              'label': 'Signature' },
+        {"key": "signature", "type": "STR4", "off": 0x0000, "label": "Signature"},
+        {"key": "version", "type": "STR4", "off": 0x0004, "label": "Version"},
+        {"key": "unknown_08", "type": "DWORD", "off": 0x0008, "label": "Unknown 08"},
+        {
+            "key": "flags",
+            "type": "DWORD",
+            "off": 0x000C,
+            "mask": {0x1: "unknown 0", 0x2: "unknown 1", 0x4: "enabled"},
+            "label": "Flags",
+        },
+        {"key": "deviation", "type": "DWORD", "off": 0x0010, "label": "Deviation"},
+        {
+            "key": "unknown 14",
+            "type": "BYTES",
+            "off": 0x0014,
+            "size": 244,
+            "label": "Unknown 14",
+        },
+    )
 
-            { 'key': 'version',
-              'type': 'STR4',
-              'off':0x0004,
-              'label': 'Version'},
+    def __init__(self):
+        Format.__init__(self)
+        self.expect_signature = "WFX"
 
-            { 'key': 'unknown_08',
-              'type': 'DWORD',
-              'off': 0x0008,
-              'label': 'Unknown 08' },
+    def read(self, stream):
+        self.read_header(stream)
 
-            { 'key': 'flags',
-              'type': 'DWORD',
-              'off': 0x000C,
-              'mask': { 0x1: 'unknown 0', 0x2: 'unknown 1', 0x4: 'enabled' },
-              'label': 'Flags' },
-
-
-            { 'key': 'deviation',
-              'type': 'DWORD',
-              'off': 0x0010,
-              'label': 'Deviation'},
-
-            { 'key': 'unknown 14',
-              'type': 'BYTES',
-              'off': 0x0014,
-              'size': 244,
-              'label': 'Unknown 14'},
-
-            )
+    def printme(self):
+        self.print_header()
 
 
-    def __init__ (self):
-        Format.__init__ (self)
-        self.expect_signature = 'WFX'
-
-
-    def read (self, stream):
-        self.read_header (stream)
-
-    def printme (self):
-        self.print_header ()
-
-
-
-register_format (WFX_Format, signature='WFX V1.0', extension='WFX', name='WFX')
+register_format(WFX_Format, signature="WFX V1.0", extension="WFX", name="WFX")

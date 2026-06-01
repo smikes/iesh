@@ -18,55 +18,39 @@
 
 # Conforms to IESDP 4.5.2008
 
+from __future__ import absolute_import
 from infinity import core
 from infinity.format import Format, register_format
 
-class VAR_Format (Format):
 
-    header_desc = (
-                   )
+class VAR_Format(Format):
+    header_desc = ()
     variable_desc = (
-            { 'key': 'scope',
-              'type': 'STR8',
-              'off': 0x0000,
-              'label': 'Scope' },
+        {"key": "scope", "type": "STR8", "off": 0x0000, "label": "Scope"},
+        {"key": "name", "type": "STR32", "off": 0x0008, "label": "Name"},
+        {"key": "value", "type": "DWORD", "off": 0x0028, "label": "Value"},
+    )
 
-            { 'key': 'name',
-              'type': 'STR32',
-              'off':0x0008,
-              'label': 'Name'},
-
-            { 'key': 'value',
-              'type': 'DWORD',
-              'off': 0x0028,
-              'label': 'Value' },
-            )
-
-
-    def __init__ (self):
-        Format.__init__ (self)
-        self.expect_signature = 'None'
+    def __init__(self):
+        Format.__init__(self)
+        self.expect_signature = "None"
         self.variable_list = []
 
-
-    def read (self, stream):
-        size = self.get_struc_size (self.variable_desc)
+    def read(self, stream):
+        size = self.get_struc_size(self.variable_desc)
         off = 0
         while True:
             obj = {}
             try:
-                self.read_struc (stream, off, self.variable_desc, obj)
+                self.read_struc(stream, off, self.variable_desc, obj)
             except:  # FIXME:  specify the actual exception class
                 break
-            self.variable_list.append (obj)
+            self.variable_list.append(obj)
             off += size
 
-
-    def printme (self):
+    def printme(self):
         for obj in self.variable_list:
-            self.print_struc (obj, self.variable_desc)
+            self.print_struc(obj, self.variable_desc)
 
 
-
-
-register_format (VAR_Format, signature='902     ', extension='VAR', name='VAR')
+register_format(VAR_Format, signature="902     ", extension="VAR", name="VAR")

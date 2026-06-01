@@ -17,80 +17,64 @@
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 
-
+from __future__ import absolute_import
 import sys
 
 from infinity.format import Format, register_format
 from infinity.image import Image
 
 
-class WAVC_Format (Format, Image):
+class WAVC_Format(Format, Image):
     header_desc = (
-            { 'key': 'signature',
-              'type': 'STR4',
-              'off': 0x0000,
-              'label': 'Signature' },
+        {"key": "signature", "type": "STR4", "off": 0x0000, "label": "Signature"},
+        {"key": "version", "type": "STR4", "off": 0x0004, "label": "Version"},
+        {
+            "key": "uncompressed_size",
+            "type": "DWORD",
+            "off": 0x0008,
+            "label": "Uncompressed file size",
+        },
+        {
+            "key": "compressed_size",
+            "type": "DWORD",
+            "off": 0x000C,
+            "label": "Compressed file size",
+        },
+        {"key": "data_off", "type": "DWORD", "off": 0x0010, "label": "Data offset"},
+        {"key": "channels", "type": "WORD", "off": 0x0014, "label": "Channels"},
+        {
+            "key": "bits_per_sample",
+            "type": "WORD",
+            "off": 0x0016,
+            "label": "Bits per sample",
+        },
+        {"key": "sample_rate", "type": "WORD", "off": 0x0018, "label": "Sample rate"},
+        {
+            "key": "unused_1a",
+            "type": "WORD",
+            "off": 0x0018,
+            "label": "Unused, usually 0x777e",
+        },
+        {
+            "key": "acm_header",
+            "type": "DWORD",
+            "off": 0x001C,
+            "label": "ACM header (0x97280301)",
+        },
+    )
 
-            { 'key': 'version',
-              'type': 'STR4',
-              'off': 0x0004,
-              'label': 'Version' },
+    def __init__(self):
+        Format.__init__(self)
+        self.expect_signature = "WAVC"
 
-            { 'key': 'uncompressed_size',
-              'type': 'DWORD',
-              'off':0x0008,
-              'label': 'Uncompressed file size'},
+    def read(self, stream):
+        self.read_header(stream)
+        self.acm = stream.read_blob(
+            self.header["data_off"], self.header["compressed_size"]
+        )
 
-            { 'key': 'compressed_size',
-              'type': 'DWORD',
-              'off':0x000C,
-              'label': 'Compressed file size'},
-
-            { 'key': 'data_off',
-              'type': 'DWORD',
-              'off': 0x0010,
-              'label': 'Data offset'},
-
-            { 'key': 'channels',
-              'type': 'WORD',
-              'off': 0x0014,
-              'label': 'Channels'},
-
-            { 'key': 'bits_per_sample',
-              'type': 'WORD',
-              'off': 0x0016,
-              'label': 'Bits per sample'},
-
-            { 'key': 'sample_rate',
-              'type': 'WORD',
-              'off': 0x0018,
-              'label': 'Sample rate'},
-
-            { 'key': 'unused_1a',
-              'type': 'WORD',
-              'off': 0x0018,
-              'label': 'Unused, usually 0x777e'},
-
-            { 'key': 'acm_header',
-              'type': 'DWORD',
-              'off': 0x001C,
-              'label': 'ACM header (0x97280301)'},
-            )
-
+    def printme(self):
+        self.print_header()
 
 
-    def __init__ (self):
-        Format.__init__ (self)
-        self.expect_signature = 'WAVC'
-
-
-    def read (self, stream):
-        self.read_header (stream)
-        self.acm = stream.read_blob(self.header['data_off'], self.header['compressed_size'])
-
-    def printme (self):
-        self.print_header ()
-
-
-
-register_format (WAVC_Format, signature='WAVCV1.0', extension='WAV', name='WAVC')
+register_format(WAVC_Format, signature="WAVCV1.0", extension="WAV", name="WAVC")

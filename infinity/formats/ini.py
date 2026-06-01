@@ -17,14 +17,17 @@
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 
+from __future__ import absolute_import
+from __future__ import print_function
 import re
 import sys
 from infinity.format import Format, register_format
 
-class INI_Format (Format):
-    def __init__ (self):
-        Format.__init__ (self)
-        #self.expect_signature = 'INI'
+
+class INI_Format(Format):
+    def __init__(self):
+        Format.__init__(self)
+        # self.expect_signature = 'INI'
 
         self.ids = {}
         self.ids_re = {}
@@ -32,69 +35,67 @@ class INI_Format (Format):
         self.ids2_re = {}
         self.ids_list = []
 
-    def read (self, stream):
+    def read(self, stream):
         s = ""
         line_no = 0
 
         while s is not None:
-            s = stream.get_line ()
+            s = stream.get_line()
             if s is None:
                 break
 
             line_no = line_no + 1
 
-            s = s.strip ()
-            if s == '':
+            s = s.strip()
+            if s == "":
                 continue
 
-            if line_no == 1 and (re.match ("^-?[0-9]+$", s) or re.match ("^INI", s)):
+            if line_no == 1 and (re.match("^-?[0-9]+$", s) or re.match("^INI", s)):
                 continue
 
             value = s
             ikey = line_no
 
-            self.ids_list.append ((ikey, value))
+            self.ids_list.append((ikey, value))
             self.ids[ikey] = value
 
-            if self.ids2.has_key (ikey):
-                self.ids2[ikey].append (value)
+            if ikey in self.ids2:
+                self.ids2[ikey].append(value)
             else:
-                self.ids2[ikey] = [ value ]
+                self.ids2[ikey] = [value]
 
             self.ids_re[value] = ikey
 
-            if self.ids2_re.has_key (value):
-                self.ids2_re[value].append (ikey)
+            if value in self.ids2_re:
+                self.ids2_re[value].append(ikey)
             else:
-                self.ids2_re[value] = [ ikey ]
+                self.ids2_re[value] = [ikey]
 
             # FIXME: this is a hack for TRIGGER and ACTION files
             try:
-                value2 = value.split ('(', 1)[0]
+                value2 = value.split("(", 1)[0]
                 self.ids_re[value2] = ikey
             except:
                 pass
 
-
-    def key_to_format (self, key):
-        if key.startswith ("0x") or key.startswith ("0X"):
-            format = key[0:2] + '%0' + str (len (key)-2) + 'X'
+    def key_to_format(self, key):
+        if key.startswith("0x") or key.startswith("0X"):
+            format = key[0:2] + "%0" + str(len(key) - 2) + "X"
         else:
-            format = '%d'
+            format = "%d"
 
-    def key_to_int (self, key):
-        if key.startswith ("0x") or key.startswith ("0X"):
-            return int (key[2:], 16)
+    def key_to_int(self, key):
+        if key.startswith("0x") or key.startswith("0X"):
+            return int(key[2:], 16)
         else:
-            return int (key)
+            return int(key)
 
-    def printme (self):
+    def printme(self):
         for key, value in self.ids_list:
+            print(("{}\t{}".format(key, value)))
 
-            print("%s\t%s" %(key, value))
-
-    def find (self, key, index=-1):
-	if type (key) == type (0):
+    def find(self, key, index=-1):
+        if type(key) == int:
             if index is None:
                 return self.ids2[key]
             else:
@@ -105,5 +106,6 @@ class INI_Format (Format):
             else:
                 return self.ids2_re[key][index]
 
+
 # FIXME: the signature is bogus
-register_format (INI_Format, signature='INI', extension='INI', name='INI', type=0x802)
+register_format(INI_Format, signature="INI", extension="INI", name="INI", type=0x802)

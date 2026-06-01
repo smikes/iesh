@@ -9,4 +9,4 @@ for r, o in ObjectIterator(type=cretype, names="none"):
      if t > max:
          max = t
          name = r['resref_name']
-print max, " first found in ", name
+print(max, " first found in ", name)

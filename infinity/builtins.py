@@ -22,13 +22,16 @@ Functions which are ``built-into'' the iesh shell, meaning that this
 module contents are automatically imported directly into iesh's
 namespace on startup."""
 
-import cPickle
+from __future__ import absolute_import
+from __future__ import print_function
+import six.moves.cPickle
 import os.path
 import sys
 import traceback
 
 from infinity import core
 from infinity.stream import ResourceStream, FileStream, OverrideStream
+from six.moves import filter
 
 ###################################################
 def load_game (game_dir, chitin_file = None, dialog_file = None):
@@ -65,7 +68,7 @@ def load_game (game_dir, chitin_file = None, dialog_file = None):
     stream = FileStream ().open (chitin_file)
     core.keys = stream.get_format () ()
     core.keys.read_header (stream)
-    print("Loading %d file refs and %d RESREFs. This may take ages" %(core.keys.header['num_of_bifs'], core.keys.header['num_of_resrefs']))
+    print(("Loading %d file refs and %d RESREFs. This may take ages" %(core.keys.header['num_of_bifs'], core.keys.header['num_of_resrefs'])))
     core.keys.read (stream)
     stream.close ()
 
@@ -73,7 +76,7 @@ def load_game (game_dir, chitin_file = None, dialog_file = None):
     stream = FileStream ().open (dialog_file)
     core.strrefs = stream.get_format () ()
     core.strrefs.read_header (stream)
-    print("Loading %d STRREFs. This may take eternity" %(core.strrefs.header['num_of_strrefs']))
+    print(("Loading %d STRREFs. This may take eternity" %(core.strrefs.header['num_of_strrefs'])))
     core.strrefs.read (stream)
     stream.close ()
 
@@ -90,7 +93,7 @@ def save_state (filename):
             core.game_type
             ]
     fh = open (filename,  'w')
-    cPickle.dump (data,  fh)
+    six.moves.cPickle.dump (data,  fh)
     fh.close ()
 
 ###################################################
@@ -98,7 +101,7 @@ def restore_state (filename):
     """Loads some core variables (especially keys and strrefs) saved
     by save_state() function, much faster than from IE data files."""
     fh = open (filename)
-    data = cPickle.load (fh)
+    data = six.moves.cPickle.load (fh)
     fh.close ()
 
     # old format from before override dir & game type support
@@ -121,27 +124,27 @@ def find_objects (name, filetype = None):
     resref_obj = core.keys.get_resref_by_name (name)
 
     if filetype is not None:
-        resref_obj = filter (lambda o: o['type'] == filetype, resref_obj)
+        resref_obj = [o for o in resref_obj if o['type'] == filetype]
 
     if override_obj:
         print ("Override:")
         for o in override_obj:
-            print (
+            print((
                 "  File: %s, Type: %s, location: %s"
                 %(o['resref_name'], core.type_to_ext(o['type'])[0], o['path'])
-            )
+            ))
     else:
-        print "Nothing found in override!"
+        print("Nothing found in override!")
 
     if resref_obj:
         print ("Game data:")
         for o in resref_obj:
-            print (
+            print((
                 "  File: %s, Type: %s, location: %s"
                 %(o['resref_name'], core.type_to_ext(o['type'])[0], o['file_name']['file_name'])
-            )
+            ))
     else:
-        print "Nothing found in game data!"
+        print("Nothing found in game data!")
 
 ###################################################
 def load_object (name, type = None, index = 0, ignore_override = False):
@@ -160,18 +163,18 @@ def load_object (name, type = None, index = 0, ignore_override = False):
         try:
             stream = OverrideStream().open (name, type, index)
         except RuntimeError as e:
-            print sys.exc_info()[1]
+            print(sys.exc_info()[1])
 
         try:
             stream = stream or FileStream().open (name)
         except:
-            print "File not found on filesystem, checking BIF files"
+            print("File not found on filesystem, checking BIF files")
 
     if stream is None or ignore_override:
         try:
             stream = ResourceStream().open (name, type, index)
         except:
-            print sys.exc_info()[1]
+            print(sys.exc_info()[1])
             return None
 
     res = stream.load_object ()
@@ -234,13 +237,13 @@ class ObjectIterator:
         self.resrefs = core.keys.resref_list[:]
 
         if 'type' in kw and type (kw['type']) == type (1):
-            self.resrefs = filter (lambda r, t=kw['type']: r['type'] == t, self.resrefs)
+            self.resrefs = list(filter (lambda r, t=kw['type']: r['type'] == t, self.resrefs))
         elif 'type' in kw:
             tid = core.find_res_type (name=kw['type'])[0][0]
-            self.resrefs = filter (lambda r, t=tid: r['type'] == t, self.resrefs)
+            self.resrefs = list(filter (lambda r, t=tid: r['type'] == t, self.resrefs))
 
         if 'filter' in kw and callable (kw['filter']):
-            self.resrefs = filter (kw['filter'], self.resrefs)
+            self.resrefs = list(filter (kw['filter'], self.resrefs))
 
         if 'sort' in kw and callable (kw['sort']):
             self.resrefs.sort (kw['sort'])
@@ -267,7 +270,7 @@ class ObjectIterator:
         res = self.resrefs.pop (0)
 
         if self.print_names == 'all':
-            print(res['resref_name'])
+            print((res['resref_name']))
 
         obj = None
 
@@ -275,12 +278,12 @@ class ObjectIterator:
         try:
             obj = ResourceStream ().open (res['resref_name'], res['type']).load_object ()
             #fn (res, obj)
-        except Exception, e:
+        except Exception as e:
             if callable (self.error_fn):
                 self.error_fn (res, obj, e)
             elif self.error_fn == 'msg':
-                for msg in traceback.format_exception_only (sys.exc_type, sys.exc_value):
-                    print msg
+                for msg in traceback.format_exception_only (sys.exc_info()[0], sys.exc_info()[1]):
+                    print(msg)
             elif self.error_fn == 'traceback':
                 traceback.print_exc ()
             elif self.error_fn == 'ignore':
@@ -300,7 +303,7 @@ def find_str (regexp):
     expression 'regexp' and prints the STRREFs and strings to stdout."""
 
     for o in core.strrefs.get_strref_by_str_re(regexp):
-        print(core.strrefs.strref_list.index(o), o['string'])
+        print((core.strrefs.strref_list.index(o), o['string']))
 
 
 ###################################################
@@ -308,7 +311,7 @@ def sprintf (format_str, *params):
     return  format_str %(params)
 
 def printf (format_str, *params):
-    print(sprintf (format_str, *params))
+    print((sprintf (format_str, *params)))
 
 
 ###################################################
@@ -317,7 +320,7 @@ def load_ids ():
 
     def p (obj):
         obj.read ()
-        print(obj.stream.resref)
+        print((obj.stream.resref))
         #obj.print_file ()
 
     iterate_objects_by_type (0x03f0, p)
@@ -330,17 +333,17 @@ def print_restype_stats ():
     stats = {}
 
     for o in core.keys.resref_list:
-        if not stats.has_key (o['type']):
+        if o['type'] not in stats:
             stats[o['type']] = 1
         else:
             stats[o['type']] = stats[o['type']] + 1
 
     for s in stats.keys ():
-        if core.restype_hash.has_key (s):
+        if s in core.restype_hash:
             type = core.restype_hash[s]
         else:
             type = '??'
-        print("0x%04x (%s):\t%5d" %(s, type, stats[s]))
+        print(("0x%04x (%s):\t%5d" %(s, type, stats[s])))
 
     return stats
 
@@ -348,7 +351,7 @@ def print_restype_stats ():
 def print_formats ():
     """List recognized/implemented IE file formats"""
 
-    flist = filter (lambda a: a[1] is not None,  core.fmt_signatures.items ())
+    flist = [a for a in list(core.fmt_signatures.items ()) if a[1] is not None]
     flist.sort (lambda a, b: cmp (a[0], b[0]))
 
     print("signature    class")
@@ -358,20 +361,20 @@ def print_formats ():
         klass_name = klass_name[1].replace ('infinity.formats.',  '')
         sig = sig.replace('\n', ' ').replace('\r', ' ').rstrip()
         if len(sig) > 1:
-            print("%-10s|  %s" %(sig, klass_name))
+            print(("%-10s|  %s" %(sig, klass_name)))
 
 
 ###################################################
 def print_options (desc = True):
     """List known options with their values. If `desc' is True, list their descriptions as well."""
 
-    options = core.options.items ()
+    options = list(core.options.items ())
     options.sort ()
     for key,  opt in options:
         if desc:
-            print("%-30s - %s [%s]" %(key,  opt[1],  repr (opt[0])))
+            print(("%-30s - %s [%s]" %(key,  opt[1],  repr (opt[0]))))
         else:
-            print("%-30s - %s" %(key,  repr (opt[0])))
+            print(("%-30s - %s" %(key,  repr (opt[0]))))
 
 ###################################################
 # End of file builtins.py

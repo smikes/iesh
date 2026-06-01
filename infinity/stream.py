@@ -34,6 +34,8 @@ Classes:
 """
 
 
+from __future__ import absolute_import
+from __future__ import print_function
 import gzip
 import os.path
 import re
@@ -41,6 +43,7 @@ import string
 import struct
 
 from infinity import core
+from six.moves import range
 
 
 class Stream (object):
@@ -247,7 +250,7 @@ class Stream (object):
 
         s = self.read_sized_string (0x0000, 16)
         # hacks/exceptions for inis and other types without signatures
-        if re.match ("^\s*\[", s):
+        if re.match (r"^\s*\[", s):
             s = "INI"
 
         return s
@@ -307,15 +310,15 @@ class Stream (object):
 
     def print_coverage (self):
         def print_single (offset,  value):
-            print("  0x%04x: %d" %(offset,  value))
+            print(("  0x%04x: %d" %(offset,  value)))
 
         def print_range (offset1,  offset2,  value):
             if offset2 == offset1:
                 print_single (offset1,  value)
             else:
-                print("  0x%04x - 0x%04x: %d" %(offset1,  offset2,  value))
+                print(("  0x%04x - 0x%04x: %d" %(offset1,  offset2,  value)))
 
-        print("Coverage (%s):" %self.name)
+        print(("Coverage (%s):" %self.name))
         from_offset = None
 
         for i in range (len (self.coverage)):
@@ -339,7 +342,7 @@ class Stream (object):
 
 
     def get_option (self, key):
-        if self.options.has_key (key):
+        if key in self.options:
             return self.options[key]
         else:
             return core.get_option (key)
@@ -427,7 +430,7 @@ class MemoryStream (Stream):
 
     def decrypt (self):
         for i in range (len (self.buffer)):
-            print(chr (ord (self.buffer[i]) ^ ord (core.xor_key[i])))
+            print((chr (ord (self.buffer[i]) ^ ord (core.xor_key[i]))))
 
     def seek (self, offset):
         self.offset = offset
@@ -466,14 +469,14 @@ class ResourceStream (MemoryStream):
         self.type = core.ext_to_type(filetype)
 
         if core.keys is None:
-            raise RuntimeError, "Core game files are not loaded. See load_game ()."
+            raise RuntimeError("Core game files are not loaded. See load_game ().")
 
         oo = core.keys.get_resref_by_name (self.resref)
         if self.type is not None:
-            oo = filter (lambda o: o['type'] == self.type, oo)
+            oo = [o for o in oo if o['type'] == self.type]
 
         if len (oo) > 1 and self.type is None:
-            raise RuntimeError, name + ": more than one result, types " + ' '.join([ str(o['type']) for o in oo ])
+            raise RuntimeError(name + ": more than one result, types " + ' '.join([ str(o['type']) for o in oo ]))
 
         o = oo[index]
 
@@ -534,15 +537,15 @@ class OverrideStream (MemoryStream):
         self.type = core.ext_to_type(filetype)
 
         if not core.override:
-            raise RuntimeError, "Override is empty."
+            raise RuntimeError("Override is empty.")
 
         obj = core.search_override (self.resref, self.type)
 
         if len (obj) > 1 and self.type is None:
-            raise RuntimeError, name + ": more than one result in override, types " + ' ' . join([ str(o['type']) for o in obj ])
+            raise RuntimeError(name + ": more than one result in override, types " + ' ' . join([ str(o['type']) for o in obj ]))
 
         if len (obj) == 0:
-            raise RuntimeError, name + ": not found in override!"
+            raise RuntimeError(name + ": not found in override!")
 
         obj = obj[index]
 

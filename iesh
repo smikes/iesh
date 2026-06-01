@@ -15,8 +15,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+from __future__ import print_function
 
-
+from __future__ import absolute_import
 import atexit
 import os
 import os.path
@@ -32,6 +33,7 @@ from infinity import core
 from infinity.builtins import *
 from infinity.stream import *
 from infinity.formats import *
+from six.moves import input
 
 ###################################################
 IESH_PROFILE_FILE = "~/.iesh_profile"
@@ -64,7 +66,7 @@ quit = False
 
 ###################################################
 def help_on_shell ():
-    print """
+    print("""
     This is basically a python shell, meaning that the commands you enter
     are mostly python commands and statements. Compound commands have
     to be terminated by an empty line.
@@ -145,7 +147,7 @@ def help_on_shell ():
       quit
           Exit the shell.
 
-    """
+    """)
 
 
 ###################################################
@@ -155,7 +157,7 @@ def read_command_file (filename):
     try: fh = open (filename)
     except: return False
 
-    commands.extend (map (lambda s: s.rstrip ("\n\r"), fh.readlines ()))
+    commands.extend ([s.rstrip ("\n\r") for s in fh.readlines ()])
 
     return True
 
@@ -175,7 +177,7 @@ def read_command (prompt):
     else:
         try:
             if sys.stdin.isatty():
-                s = raw_input (prompt)
+                s = input (prompt)
             else:
                 s = sys.stdin.readline()
                 if s.endswith("\n"):
@@ -244,7 +246,7 @@ if len (sys.argv) > 1:
 elif sys.stdin.isatty():
     _readline_init ()
     read_command_file (os.path.expanduser (IESH_PROFILE_FILE))
-    print "\n\nType `help' to print a short help, `quit' or ^D to exit the shell\n"
+    print("\n\nType `help' to print a short help, `quit' or ^D to exit the shell\n")
 
 #
 # Main command processing loop

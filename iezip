@@ -16,6 +16,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
+from __future__ import absolute_import
 from optparse import OptionParser, TitledHelpFormatter
 import os
 import os.path
@@ -23,6 +24,7 @@ import sys
 
 from infinity import core, stream
 from infinity.formats import *
+from six.moves import input
 
 usage = "%prog {-c,-x,-l} [options] ARCHIVEFILE [FILE ...]"
 
@@ -59,7 +61,7 @@ def ask_user_replace (fname):
     
     while True:
         sys.stderr.write ('replace %s? [y]es, [n]o, [A]ll, [N]one, [r]ename: ' %fname)
-        res = raw_input ()
+        res = input ()
         if res == 'y':
             return 'overwrite'
         elif res == 'A':
@@ -74,7 +76,7 @@ def ask_user_replace (fname):
             new_name = ''
             while not new_name:
                 sys.stderr.write ('new name: ')
-                new_name = raw_input ().strip ()
+                new_name = input ().strip ()
             return 'rename:' + new_name            
 
 
@@ -106,22 +108,27 @@ def extract_archive (stream, fmt, files):
                 fname = res.split (':', 1)[1]
 
         if res == 'skip':
-            if not quiet: print 'Skipping', fname
+            if not quiet:
+                print('Skipping', fname)
             continue
         
-        if not quiet: print 'Extracting', fname, ' ',
+        if not quiet:
+            print('Extracting', fname, ' ')
         try:
             data = fmt.get_file_data (stream, file)
             fh = open (fname, 'wb')
             fh.write (data)
             fh.close ()
-            if not quiet: print 'ok'
-        except Exception, e:
-            if not quiet: print 'ERROR', e
-            else: print >>sys.stderr, e
+            if not quiet:
+                print('ok')
+        except Exception as e:
+            if not quiet:
+                print('ERROR', e)
+            else:
+                print(e, file=sys.stderr)
             continue
         finally:
-            if file.has_key (data):
+            if data in file:
                 del (file['data']) # release the memory
         
 
@@ -131,12 +138,12 @@ def create_archive (stream, fmt, srcfiles):
     # FIXME: ugly, because it loads all data to memory at once
     
     for file in srcfiles:
-        print 'Adding:',file,
+        print('Adding:',file)
         fh = open (file, 'rb')
         data = fh.read ()
         fh.close ()
         fmt.append_file (file, data)
-        print "  (%d%%)" %(100.0 * fmt.file_list[-1]['compressed_size'] / fmt.file_list[-1]['uncompressed_size'] )
+        print("  (%d%%)" %(100.0 * fmt.file_list[-1]['compressed_size'] / fmt.file_list[-1]['uncompressed_size'] ))
 
     fmt.write (stream)
 
@@ -146,13 +153,13 @@ def list_archive (stream, fmt):
     
     size = 0
     cnt = len (fmt.file_list)
-    print '    Size   Stored    Name'
-    print '  ------   ------    ----'
+    print('    Size   Stored    Name')
+    print('  ------   ------    ----')
     for file in fmt.file_list:
-        print "%8d %8d    %s" %(file['uncompressed_size'], file['compressed_size'], file['filename'])
+        print("%8d %8d    %s" %(file['uncompressed_size'], file['compressed_size'], file['filename']))
         size += file['uncompressed_size']
-    print '  ------             ----'
-    print '%8d             %d file(s)' %(size, cnt)
+    print('  ------             ----')
+    print('%8d             %d file(s)' %(size, cnt))
     
 
 class MyOptionParser (OptionParser):

@@ -26,6 +26,7 @@ in infinity.formats package to the various IE file formats
 like 2DA, BAM, TLK etc."""
 
 from __future__ import print_function
+from __future__ import absolute_import
 import os.path
 import re
 import string
@@ -34,6 +35,10 @@ import types
 
 from infinity import core
 from infinity.stream import Stream, FileStream, ResourceStream
+from six.moves import filter
+from six.moves import map
+import six
+from six.moves import range
 
 
 def ResolveFilePath (filename):
@@ -55,7 +60,7 @@ class Format (object):
 
     @classmethod
     def load(cls, fh):
-        if type(fh) in (str, unicode):
+        if type(fh) in (str, six.text_type):
             fh = FileStream().open(fh)
         elif not isinstance(fh, Stream):
             fh = Stream(fh)  # FIXME: does not work
@@ -147,14 +152,14 @@ class Format (object):
         try:
             return self.bitmask_cache[bits]
         except:
-            bh, bl = map (int, string.split (bits, '-'))
+            bh, bl = list(map (int, string.split (bits, '-')))
             if bl > bh:
                 print("warning: bh < bl:", bits)
                 bh, bl = bl, bh
 
-            mask = 0L
+            mask = 0
             for i in range (bl, bh + 1):
-                mask = mask | (1L << i)
+                mask = mask | (1 << i)
 
             #print "MASK: 0x%08x\n" %mask
 
@@ -322,7 +327,7 @@ class Format (object):
                 raise ValueError ("Unknown data type: " + type)
                 #value = ''
 
-            if d.has_key ('bits'):
+            if 'bits' in d:
                 mask, bl = self.bits_to_mask (d['bits'])
                 value = self.get_masked_bits (value, mask, bl)
 
@@ -529,12 +534,12 @@ class Format (object):
                 try: value2 = '(' + '%08x' %value + ')'
                 except: pass
             elif enum is not None:
-                if type (enum) == types.DictType:
+                if type (enum) == dict:
                     try: value2 = '(' + enum[value] + ')'
                     except: pass
 
-                elif type (enum) == types.StringType:
-                    if not core.ids.has_key (enum):
+                elif type (enum) == bytes:
+                    if enum not in core.ids:
                         try:
                             # FIXME: ugly
                             ids = ResourceStream ().open (enum, 'IDS').load_object ()
@@ -547,7 +552,7 @@ class Format (object):
 
 
             elif mask is not None:
-                value2 = '(' + string.join (map (lambda m, mask=mask: mask[m], filter (lambda m, v=value: (m & v) == m, mask.keys ())), '|') + ')'
+                value2 = '(' + string.join (list(map (lambda m, mask=mask: mask[m], list(filter (lambda m, v=value: (m & v) == m, list(mask.keys ()))))), '|') + ')'
 
             if p_offset:
                 print("0x%04X" %(base_offset + off), end=' ')
@@ -565,7 +570,7 @@ class Format (object):
 
 
     def get_option (self, key):
-        if self.options.has_key (key):
+        if key in self.options:
             return self.options[key]
         else:
             return core.get_option (key)

@@ -21,12 +21,16 @@ Core and global definitions for the `infinity' package
 
 """
 
+from __future__ import absolute_import
+from __future__ import print_function
 import os
 import re
 import string
 import sys
 
-import defaults
+from . import defaults
+from six.moves import filter
+from six.moves import map
 
 #global formats
 #formats = {}
@@ -96,7 +100,7 @@ def cond (c, a, b):
     else: return b
 
 def translate_to_ord (s):
-    return map (lambda c: (cond (ord (c) < 128, c, "\\x%02X" %(ord (c))), s))
+    return list(map (lambda c: (cond (ord (c) < 128, c, "\\x%02X" %(ord (c))), s)))
 
 #
 # FIXME: this should be possibly refactored into its own file
@@ -421,22 +425,22 @@ def get_format_by_type (type):
 def id_to_symbol (idsfile, id):
     # FIXME: ugly
     import traceback
-    from stream import ResourceStream
+    from .stream import ResourceStream
     idsfile = idsfile.upper ()
 
-    if not ids.has_key (idsfile):
+    if idsfile not in ids:
         try:
             # FIXME: ugly
             idsobj = ResourceStream ().open (idsfile, 'IDS').load_object ()
             ids[idsfile] = idsobj
-        except Exception, e:
+        except Exception as e:
             traceback.print_exc()
             print(e)
             return id
 
     try:
         return ids[idsfile].ids[id]
-    except KeyError, e:
+    except KeyError as e:
         sys.stderr.write ("Warning: No such id %d in %s\n" %(id, idsfile))
         return id
 
@@ -448,23 +452,23 @@ def id_to_symbol (idsfile, id):
 def symbol_to_id (idsfile, sym):
     # FIXME: ugly
     import traceback
-    from stream import ResourceStream
+    from .stream import ResourceStream
     idsfile = idsfile.upper ()
 
-    if not ids.has_key (idsfile):
+    if idsfile not in ids:
         try:
             # FIXME: ugly
             idsobj = ResourceStream ().open (idsfile, 'IDS').load_object ()
             ids[idsfile] = idsobj
-        except Exception, e:
+        except Exception as e:
             traceback.print_exc()
-            print e
+            print(e)
             #return id
             return None
 
     try:
         return ids[idsfile].ids_re[sym]
-    except KeyError, e:
+    except KeyError as e:
         sys.stderr.write ("Warning: No such symbol %s in %s\n" %(sym, idsfile))
         #return sym
         return None
@@ -502,7 +506,7 @@ def find_file (filename, type = None):
                 dir = os.path.join (dir, subdir)
                 continue
             dirents = os.listdir (dir)
-            matches = filter (lambda de: de.lower () == subdir.lower (), dirents)
+            matches = [de for de in dirents if de.lower () == subdir.lower ()]
             if matches:
                 dir = os.path.join (dir, matches[0])
                 continue
@@ -517,7 +521,7 @@ def find_file (filename, type = None):
         for name in names:
             if os.access (os.path.join (dir,  name), os.F_OK):
                 return os.path.join (dir,  name)
-            matches = filter (lambda de: de.lower () == name.lower (), dirents)
+            matches = [de for de in dirents if de.lower () == name.lower ()]
             if matches:
                 return os.path.join (dir,  matches[0])
 
@@ -536,7 +540,7 @@ def load_override ():
     entries = os.listdir (override_dir)
     override = []
 
-    print("Processing %d items from override" %(len(entries)))
+    print(("Processing %d items from override" %(len(entries))))
 
     for entry in entries:
         (fname, ext) = os.path.splitext (entry)
@@ -544,21 +548,21 @@ def load_override ():
             file_type = find_res_type (ext=ext)[0][0]
             file_path = os.path.join(override_dir, entry)
         except:
-            print ("Warning: unrecognized file: %s" %(entry))
+            print(("Warning: unrecognized file: %s" %(entry)))
             continue
 
         rec = {'path': file_path, 'resref_name': fname, 'type': file_type}
         override.append (rec)
 
-    print("%d items indexed" %(len(override)))
+    print(("%d items indexed" %(len(override))))
 
     return override
 
 def search_override (name, type = None):
-    obj = filter (lambda s, name=name.upper (): s['resref_name'].upper () == name, override)
+    obj = list(filter (lambda s, name=name.upper (): s['resref_name'].upper () == name, override))
 
     if type is not None:
-        obj = filter (lambda o: o['type'] == type, obj)
+        obj = [o for o in obj if o['type'] == type]
 
     return obj
 

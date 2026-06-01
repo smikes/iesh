@@ -16,6 +16,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
+from __future__ import absolute_import
+from __future__ import print_function
 import re
 
 from infinity import core
@@ -23,7 +25,7 @@ from infinity.format import Format, register_format
 
 
 class BCS_Format (Format):
-    fn_spec_re = re.compile ('([A-Za-z0-9_]+)\s*\((.*)\)')
+    fn_spec_re = re.compile (r'([A-Za-z0-9_]+)\s*\((.*)\)')
 
     def __init__ (self):
         self.c = None
@@ -436,7 +438,7 @@ class BCS_Format (Format):
                 type, name = arg.split (':')
                 name, file = name.split ('*')
 
-                if arg_indices.has_key (type):
+                if type in arg_indices:
                     arg_indices[type] = index = arg_indices[type] + 1
                 else:
                     arg_indices[type] = index = 0
@@ -486,27 +488,27 @@ class BCS_Format (Format):
                 fn_spec = core.id_to_symbol ('TRIGGER', tr[1])
                 neg = ('!', '')[not tr[3]] # FIXME: hack, use odef[]
 
-                print fn_spec, tr
+                print(fn_spec, tr)
                 fn_name, res_args = resolve_args (fn_spec, 'tr', tr)
-                print('    ' + neg + fn_name + '(' + ','.join (res_args) + ')')
+                print(('    ' + neg + fn_name + '(' + ','.join (res_args) + ')'))
                 #print '    TR', tr_name + '#0x%04x' %tr[1]
             print('THEN')
             for re in rs[1:]:
-                print('    RESPONSE #%d' %re[1])
+                print(('    RESPONSE #%d' %re[1]))
                 for ac in re[2:]:
                     #print 'AC', ac[1]
                     fn_spec = core.id_to_symbol ('ACTION', ac[1])
                     fn_name, res_args = resolve_args (fn_spec, 'ac', ac)
                     #print 'res_args:', res_args
-                    print('        ' + fn_name + '(' + ','.join ([ str (a) for a in res_args]) + ')')
+                    print(('        ' + fn_name + '(' + ','.join ([ str (a) for a in res_args]) + ')'))
             print('END\n')
 
 
     def add_ids_code (self, ids, id):
         ids = ids.upper ()
-        if not self.ids_codes.has_key (ids):
+        if ids not in self.ids_codes:
             self.ids_codes[ids] = {}
-        if not self.ids_codes[ids].has_key (id):
+        if id not in self.ids_codes[ids]:
             self.ids_codes[ids][id] = 1
         else:
             self.ids_codes[ids][id] += 1

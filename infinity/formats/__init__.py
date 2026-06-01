@@ -1,48 +1,49 @@
 # -*-python-*-
 
-import are_v10
-import are_v91
-import baf
-import bam
-import bcs
-import biff
-import bmp
-import chr_v10
-import chr_v12
-import chr_v20
-import chr_v22
-import chr_v90
-import chui
-import cre_v10
-import cre_v12
-import cre_v22
-import cre_v90
-import d2a
-import dlg
-import eff_v20
-import gam
-import gam_v11
-import gam_v22
-import ids
-import ini
-import itm_v1
-import itm_v11
-import itm_v20
-import key
-import mos
-import mus
-import plt
-import pro
-import sav
-import spl
-import stor_v10
-import stor_v11
-import stor_v90
-import tis
-import tlk
-import var
-import vvc
-import wavc
-import wed
-import wfx
-import wmap
+from __future__ import absolute_import
+from . import are_v10
+from . import are_v91
+from . import baf
+from . import bam
+from . import bcs
+from . import biff
+from . import bmp
+from . import chr_v10
+from . import chr_v12
+from . import chr_v20
+from . import chr_v22
+from . import chr_v90
+from . import chui
+from . import cre_v10
+from . import cre_v12
+from . import cre_v22
+from . import cre_v90
+from . import d2a
+from . import dlg
+from . import eff_v20
+from . import gam
+from . import gam_v11
+from . import gam_v22
+from . import ids
+from . import ini
+from . import itm_v1
+from . import itm_v11
+from . import itm_v20
+from . import key
+from . import mos
+from . import mus
+from . import plt
+from . import pro
+from . import sav
+from . import spl
+from . import stor_v10
+from . import stor_v11
+from . import stor_v90
+from . import tis
+from . import tlk
+from . import var
+from . import vvc
+from . import wavc
+from . import wed
+from . import wfx
+from . import wmap
